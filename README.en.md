@@ -2,9 +2,15 @@
 
 [中文](README.md) · English
 
-A customer received two reminders for one booking. What changed after that report? Which later messages deserve a closer look?
+**“Didn’t we already fix those duplicate reminders?”**
 
-Fix Echo searches committed text in a local Git repository. Give it a fix commit to see excerpts from before, during and after the change. Each excerpt points to the exact commit, file and line, even if the message has since been deleted.
+The first report came from a customer who got two reminders for one booking after reconnecting. About a month after the fix, another report came in. This time, the last line stood out.
+
+> I got two reminders after rescheduling. Both showed the new time. I was online throughout.
+
+Now there’s a reason to check the rescheduling code first.
+
+If you keep feedback and release notes in Git, Fix Echo lets you compare what people reported before and after a fix. Give it the commit, the files to search and a phrase. Each match includes a commit, filename and line number, so you can read the full message even after it’s gone from the inbox.
 
 ## Try it
 
