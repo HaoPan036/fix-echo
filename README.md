@@ -1,6 +1,6 @@
 # Fix Echo
 
-[简体中文](README.zh-CN.md)
+[简体中文](README.zh-CN.md) · [Token benchmark](#token-benchmark)
 
 **“Didn’t we already fix those duplicate reminders?”**
 
@@ -60,6 +60,24 @@ By default you get three timeline excerpts or two per period with `--at` (`Befor
 - Each period starts with the newest match. Further picks favor unseen full lines, then new source files, then different wording. Lines differing only in digits share a wording for that last tie-break. Ties favor different commits, most recent first in `Before` and both ends elsewhere. Results appear in commit order.
 
 The tool can't tell which message matters most. With many sources or different phrasing, try fewer files, a phrase from the letter or a larger limit. A later mention doesn't prove recurrence. Silence doesn't prove a fix.
+
+## Token benchmark
+
+How many tokens did Codex use to find the fix and check for a new report? In 12 paired tests on fictional Git histories, **both setups passed all 12 tasks**. With access to an early Fix Echo prototype, Codex used **58.9% fewer tokens in total**.
+
+| Weekly reports | Git + changelog | Same tools + Fix Echo | Change |
+|---:|---:|---:|---:|
+| 15 | 13,030 | 14,255 | +9.4% |
+| 30 | 22,477 | 18,766 | −16.5% |
+| 75 | 48,000 | 20,131 | −58.1% |
+| 180 | 80,411 | 14,241 | −82.3% |
+| **Total** | **163,918** | **67,393** | **−58.9%** |
+
+At each length, Codex ran three tasks once per setup, choosing its own commands. It had to identify the fix, decide whether a new report came in and, if so, cite the commit, file and line where the report first appeared. Totals include all input and output tokens, counting cached input once.
+
+At 15 reports, Codex used more tokens with Fix Echo. At 180 reports, two runs in the Git group hit the command output limit. Excluding that row, Codex used 36.4% fewer tokens overall with Fix Echo.
+
+The prototype predates RC1’s change to how numbered reports are ranked. We haven’t rerun this benchmark on RC1. [Paired test protocol](https://github.com/HaoPan036/agent-handoff-eval/blob/35641c7a74b8ece8b2a4c987b8dd575f9d5e183f/docs/protocol.md#run-a-history-lookup-pair)
 
 ## Local use
 
