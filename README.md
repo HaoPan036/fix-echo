@@ -63,21 +63,43 @@ The tool can't tell which message matters most. With many sources or different p
 
 ## Token benchmark
 
-How many tokens did Codex use to find the fix and check for a new report? In 12 paired tests on fictional Git histories, **both setups passed all 12 tasks**. With access to an early Fix Echo prototype, Codex used **58.9% fewer tokens in total**.
+Across 12 tasks on fictional Git histories, Codex used 179,928 tokens with Git and the changelog alone. With [Fix Echo RC1](https://github.com/HaoPan036/fix-echo/blob/v0.1.0-rc.1/fixecho.py) also available, it used 40,900 tokens, **139,028 fewer (77.3%)**. Both setups passed all 12 tasks. Codex used fewer tokens with RC1 in every pair.
 
-| Weekly reports | Git + changelog | Same tools + Fix Echo | Change |
+| Weekly reports | Git + changelog | Same tools + RC1 | Change |
 |---:|---:|---:|---:|
-| 15 | 13,030 | 14,255 | +9.4% |
-| 30 | 22,477 | 18,766 | −16.5% |
-| 75 | 48,000 | 20,131 | −58.1% |
-| 180 | 80,411 | 14,241 | −82.3% |
-| **Total** | **163,918** | **67,393** | **−58.9%** |
+| 15 | 15,400 | 9,504 | −38.3% |
+| 30 | 19,085 | 13,232 | −30.7% |
+| 75 | 54,006 | 8,964 | −83.4% |
+| 180 | 91,437 | 9,200 | −89.9% |
+| **Total** | **179,928** | **40,900** | **−77.3%** |
 
-At each length, Codex ran three tasks once per setup, choosing its own commands. It had to identify the fix, decide whether a new report came in and, if so, cite the commit, file and line where the report first appeared. Totals include all input and output tokens, counting cached input once.
+Long histories account for much of the difference. Three Git runs hit the 30,000-character command output limit. Excluding those three pairs, the remaining nine used 76,256 tokens with Git and 30,576 with RC1, **a 59.9% reduction**.
 
-At 15 reports, Codex used more tokens with Fix Echo. At 180 reports, two runs in the Git group hit the command output limit. Excluding that row, Codex used 36.4% fewer tokens overall with Fix Echo.
+<details>
+<summary>All 12 pairs and test method</summary>
 
-The prototype predates RC1’s change to how numbered reports are ranked. We haven’t rerun this benchmark on RC1. [Paired test protocol](https://github.com/HaoPan036/agent-handoff-eval/blob/35641c7a74b8ece8b2a4c987b8dd575f9d5e183f/docs/protocol.md#run-a-history-lookup-pair)
+| Weekly reports | Scenario | Git tokens | RC1 tokens | Git output truncated |
+|---:|---|---:|---:|:---:|
+| 15 | Identical reviews, new report | 3,450 | 2,615 | — |
+| 15 | Numbered reviews, new report | 4,720 | 2,592 | — |
+| 15 | Numbered reviews, no new report | 7,230 | 4,297 | — |
+| 30 | Identical reviews, new report | 6,134 | 5,085 | — |
+| 30 | Numbered reviews, new report | 6,415 | 2,601 | — |
+| 30 | Numbered reviews, no new report | 6,536 | 5,546 | — |
+| 75 | Identical reviews, new report | 9,614 | 2,599 | — |
+| 75 | Numbered reviews, new report | 13,068 | 2,638 | — |
+| 75 | Numbered reviews, no new report | 31,324 | 3,727 | Yes |
+| 180 | Identical reviews, new report | 19,089 | 2,603 | — |
+| 180 | Numbered reviews, new report | 24,746 | 2,815 | Yes |
+| 180 | Numbered reviews, no new report | 47,602 | 3,782 | Yes |
+
+On December 31, 2026, both setups ran each task once in fresh sessions starting from the same commit. Each history length had three tasks. Codex had to identify the fix, decide whether a new report came in and, if so, cite the commit, file and line where it first appeared. Weekly reviews of an old incident didn’t count. In cases with a new report, a later commit removed it.
+
+Codex CLI `0.180.0-alpha.5.1` ran `gpt-6.3-astra` at low reasoning effort. Both setups had read-only Git and changelog access. Codex chose its queries and used Fix Echo in all 12 runs where available. Totals include client-reported input and output tokens, counting cached input once. The first run in each group completed after connection retries. We didn’t compare bills or elapsed time.
+
+[Paired test protocol](https://github.com/HaoPan036/agent-handoff-eval/blob/35641c7a74b8ece8b2a4c987b8dd575f9d5e183f/docs/protocol.md#run-a-history-lookup-pair) · [Earlier prototype results](https://github.com/HaoPan036/fix-echo/blob/f8a41634ad88f035d1acd1e8430d618b6a0678d7/README.md#token-benchmark)
+
+</details>
 
 ## Local use
 
