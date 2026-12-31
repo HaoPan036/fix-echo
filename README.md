@@ -1,72 +1,72 @@
 # Fix Echo
 
-中文 · [English](README.en.md)
+[简体中文](README.zh-CN.md)
 
-**“怎么又发了两条提醒？这个 bug 不是修过了吗？”**
+**“Didn’t we already fix those duplicate reminders?”**
 
-上次有位用户断线重连，收到了同一笔预约的两条提醒。修完快一个月了，又有人说收到了两条。翻出这次的来信，才发现有个地方不一样。
+The first report came from a customer who got two reminders for one booking after reconnecting. About a month after the fix, another report came in. This time, the last line stood out.
 
-> 我改了预约时间，结果收到了两条提醒。两条写的都是新时间。我一直都在线。
+> I got two reminders after rescheduling. Both showed the new time. I was online throughout.
 
-这次可以先查查改期那段代码。
+Now there’s a reason to check the rescheduling code first.
 
-如果你把用户反馈和更新日志存在 Git 里，Fix Echo 可以帮你对照修复前后的原话。给它修复提交的编号、要查的文件和关键词，就能看到每条记录出自哪次提交、哪个文件、哪一行。即使那封信后来从收件箱里删了，也能找回全文。
+If you keep feedback and release notes in Git, Fix Echo lets you compare what people reported before and after a fix. Give it the commit, the files to search and a phrase. Each match includes a commit, filename and line number, so you can read the full message even after it’s gone from the inbox.
 
-## 试一遍
+## Try it
 
-需要 Python 3.10+ 和 Git 2.39+。在解压后的目录运行，无需安装依赖。
+Run this in the unpacked directory with Python 3.10+ and Git 2.39+. No packages to install.
 
 ```sh
 python3 demo.py
 ```
 
-演示会在临时目录创建一个虚构的预约系统仓库，实际运行以下查询，结束后清理示例。
+The demo builds a fictional booking system's Git history in a temporary directory, runs real queries and removes the sample when done.
 
-1. 用 `reminder` 查更新日志。用户说重连后收了两次提醒。下一条记录写着发送前按预约编号去重，文件名前的提交号就是这次修复的位置。
-2. 把这个提交号传给 `--at`，仍然查 `reminder`，加上周报和收件箱。修复后的 16 条命中里，默认展示两条。
+1. Search the changelog for `reminder`. A customer received two reminders after reconnecting. The next entry records a fix to deduplicate sends by booking ID. Its commit hash appears just before the filename.
+2. Pass that hash to `--at` and search for the same word across the changelog, weekly reports and inbox. The default view shows two of the 16 later matches.
 
    ```text
    After: commits 16 · matches 16 · repeated 0 · showing 2
    ```
 
-   一条是第 15 期周报，另一条是改期后收到两次提醒的来信。
-3. 用 `git show` 打开当时的收件箱。下一行写着，两条提醒都显示新时间，用户一直在线。这让维护者多了一个值得查的操作场景。是否与上次故障同源，还得另查。
+   Look for week 15 and the letter about rescheduling.
+3. Open the old inbox with `git show`. The next line says both reminders showed the new time and the customer stayed online. That gives you a different action to investigate. The cause is still unknown.
 
-想自己换词试试，运行 `python3 demo.py --keep`。它会新建 `./fixecho-demo`，已有同名目录时会退出。输出中以 `$` 开头的命令可以去掉 `$` 后直接重跑。
+To explore, run `python3 demo.py --keep`. It creates `./fixecho-demo` and stops if that name already exists. Rerun any printed command without the leading `$`.
 
-## 查自己的仓库
+## Search your own repository
 
-只需 `fixecho.py`。以下命令在目标仓库根目录运行，把脚本路径和查询词换成自己的。也可以用 `--repo` 指定仓库根目录。
+You only need `fixecho.py`. Run from the repository root or pass its location with `--repo`. Adjust the script path, terms and files to suit your project.
 
 ```sh
-# 默认查 CHANGELOG.md，复制修复记录前的提交号
-python3 /path/to/fixecho.py "重复提醒" "发了两次"
+# Search CHANGELOG.md and copy the hash of the fix
+python3 /path/to/fixecho.py "reminder" "sent twice"
 
-# 把 abc1234 换成刚才的提交号。-f 列表会替换默认文件
-python3 /path/to/fixecho.py --at abc1234 "重复提醒" "发了两次" \
+# Replace abc1234 with that hash. The -f list replaces the default file
+python3 /path/to/fixecho.py --at abc1234 "reminder" "sent twice" \
   -f CHANGELOG.md -f weekly.md -f inbox.txt
 ```
 
-- 词之间是“或”，含空格的短语加引号。只在指定的 UTF-8 `.md` 和 `.txt` 文件里查已提交的新增行和修改后的行。忽略工作区改动和单纯删除，改名前的路径要单独列出。
-- 按当前 `HEAD` 的第一父链排序。侧分支的改动计在合并时。`--at` 接受完整提交号或至少 4 位的唯一十六进制前缀，必要时从 `git log --first-parent` 复制完整提交号。
-- `abc1234567:inbox.txt:2` 指该版本的第 2 行。用 `git show abc1234567:inbox.txt` 看全文。日期是提交者日期，摘录最多 96 个字符，另加省略号与出处。
+- Any literal term can match. Quote phrases containing spaces. Searches cover added or edited lines in the named UTF-8 `.md` and `.txt` files. Uncommitted changes and deletions are ignored. Include old paths explicitly for renamed files.
+- Order follows the first-parent history of `HEAD`. Side branch changes appear at the merge. Use a full commit hash or a unique hexadecimal prefix of at least four characters for `--at`. Check `git log --first-parent` if unsure.
+- `abc1234567:inbox.txt:2` points to line 2 at that revision. Read the original with `git show abc1234567:inbox.txt`. Dates are committer dates. Excerpts contain up to 96 characters plus ellipses and the source location.
 
-## 哪些命中会展示
+## How excerpts are picked
 
-无 `--at` 时默认展示 3 条。加上它后，`Before`、`Change`、`After` 各展示至多 2 条。`--limit` 可设为 1 到 10。
+By default you get three timeline excerpts or two per period with `--at` (`Before`, `Change`, `After`). Set `--limit` from 1 to 10.
 
-- `commits` 是命中的提交数，`matches` 是命中的新增行数。一行同时命中多个词只算一次。`showing` 是实际展示的条数。
-- `repeated` 和 `[repeat]` 按所有阶段已出现过的整行计算。查询和比较都会合并空白、去掉首尾空白并统一 Unicode NFC。查询忽略大小写，判重保留大小写和所有数字。第 1 期和第 15 期分别计数。
-- 每段先选最近的记录，再依次优先考虑没展示过的整行、其他来源文件、不同写法。只差数字的行在最后一项视为同一种写法。条件相同时尽量覆盖不同提交，修复前优先最近，其余阶段兼顾首尾。结果按提交顺序展示。
+- `commits` counts matching commits. `matches` counts added lines, once per line even if several terms match. `showing` counts the excerpts displayed.
+- `repeated` and `[repeat]` track full lines seen earlier across all periods. Both search and comparison trim and collapse whitespace and normalize Unicode to NFC. Search ignores case. Repeat detection preserves case and numbers. Weeks 1 and 15 count separately.
+- Each period starts with the newest match. Further picks favor unseen full lines, then new source files, then different wording. Lines differing only in digits share a wording for that last tie-break. Ties favor different commits, most recent first in `Before` and both ends elsewhere. Results appear in commit order.
 
-工具无法判断哪封信最重要。来源很多或说法不同仍可能漏看，可以缩小文件范围、换用来信中的短语或调高 `--limit`。再次命中不能证明复发，没有命中也不能证明问题已解决。
+The tool can't tell which message matters most. With many sources or different phrasing, try fewer files, a phrase from the letter or a larger limit. A later mention doesn't prove recurrence. Silence doesn't prove a fix.
 
-## 本地使用范围
+## Local use
 
-只用于可信、历史完整的本地仓库。查询不写仓库，不建索引，不调用模型。时间和内存随历史补丁量增长。终端可能显示已经删除的敏感内容，分享前请检查原文和权限。
+Use a trusted, complete local repository. Searches are read-only and require no index or model. Time and memory grow with patch history. Check before sharing output, which may include deleted sensitive text.
 
-测试命令为 `python3 -B -m unittest -v`，只使用临时虚构仓库。
+Run `python3 -B -m unittest -v` for tests using temporary fictional repositories.
 
-## 许可证
+## License
 
-Fix Echo 独立包采用 [MIT 许可证](LICENSE)。许可仅适用于本包中的原创代码、文档和虚构示例，不涵盖外部材料、被查仓库或其摘录。
+The standalone Fix Echo package is licensed under the [MIT License](LICENSE). This license applies only to the original code, documentation and fictional examples in this package. It excludes external material, searched repositories and their excerpts.
